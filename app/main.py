@@ -2,14 +2,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.core.config import get_settings, load_rules
-from app.core.database import create_db_and_tables
+from app.config import get_rules, get_settings
+from app.db import tables as _tables  # noqa: F401
+from app.db.session import create_db_and_tables
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Initialize database tables and validate rules.yaml on startup."""
-    load_rules()
+    """Validate rules.yaml and ensure DB tables exist on startup."""
+    get_rules()
     create_db_and_tables()
     yield
 

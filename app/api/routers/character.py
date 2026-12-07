@@ -1,0 +1,1 @@
+"""Character status router."""

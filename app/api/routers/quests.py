@@ -1,0 +1,1 @@
+"""Recovery quests router."""

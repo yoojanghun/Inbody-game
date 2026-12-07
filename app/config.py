@@ -1,9 +1,10 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.domain.rules_config import RulesConfig
 
 
 class Settings(BaseSettings):
@@ -29,13 +30,11 @@ def get_settings() -> Settings:
 
 
 @lru_cache
-def load_rules(rules_path: str | None = None) -> dict[str, Any]:
-    """Load game balance and rule definitions from rules.yaml."""
+def get_rules(rules_path: str | None = None) -> RulesConfig:
+    """Load and validate rules.yaml into a typed RulesConfig."""
     path = Path(rules_path or get_settings().rules_path)
     if not path.exists():
         raise FileNotFoundError(f"Rules file not found: {path}")
     with path.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    if not isinstance(data, dict):
-        raise ValueError(f"Invalid rules format in {path}")
-    return data
+        raw = yaml.safe_load(f)
+    return RulesConfig.from_dict(raw)

@@ -2,7 +2,7 @@ from collections.abc import Generator
 
 from sqlmodel import Session, SQLModel, create_engine
 
-from app.core.config import get_settings
+from app.config import get_settings
 
 settings = get_settings()
 
