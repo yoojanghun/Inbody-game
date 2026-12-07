@@ -1,0 +1,108 @@
+# 인바디 체성분 기반 RPG 피트니스 앱 — 게임 규칙 및 밸런스 설정
+
+inbody:
+  validation:
+    skeletal_muscle_mass_kg:
+      min: 5.0
+      max: 80.0
+    body_fat_percentage:
+      min: 2.0
+      max: 60.0
+    visceral_fat_level:
+      min: 1
+      max: 30
+  normal_defaults:
+    visceral_fat_level_max: 9
+
+trend:
+  default_window_days: 21
+  min_window_days: 14
+  max_window_days: 28
+
+tiers:
+  # 이탈도 d 기준 상한 (미만), 마지막 티어는 그 이상
+  thresholds:
+    - name: L1
+      level: 1
+      max_deviation: 0.05
+    - name: L2
+      level: 2
+      max_deviation: 0.10
+    - name: L3
+      level: 3
+      max_deviation: 0.20
+    - name: L4
+      level: 4
+      max_deviation: 0.35
+    - name: L5
+      level: 5
+      max_deviation: null
+  attack_per_tier: 2
+
+bosses:
+  min_hp: 50
+  hp_multiplier: 1000
+  definitions:
+    body_fat_excess:
+      name: "지방의 군주"
+      metric: "body_fat_percentage"
+      condition: "excess"
+    skeletal_muscle_deficit:
+      name: "근손실의 망령"
+      metric: "skeletal_muscle_mass"
+      condition: "deficit"
+    visceral_fat_excess:
+      name: "내장의 괴수"
+      metric: "visceral_fat_level"
+      condition: "excess"
+
+character:
+  max_hp: 100
+  initial_max_shield: 30
+  exhaustion_hp_threshold: 0
+  recovery_hp_threshold: 30
+  display_stats:
+    max_score: 100
+    deviation_penalty_multiplier: 200
+
+daily_log:
+  min_items_for_diligent_day: 2
+  min_sleep_hours: 7.0
+  streak_rewards:
+    - days: 7
+      type: "shield"
+      value: 10
+    - days: 14
+      type: "title"
+      value: "꾸준한 모험가"
+    - days: 30
+      type: "title"
+      value: "습관의 지배자"
+
+recovery_quests:
+  max_per_day_each: 1
+  quests:
+    drink_water:
+      name: "물 마시기"
+      heal_hp: 10
+    walk_15m:
+      name: "15분 걷기"
+      heal_hp: 15
+    sleep_7h:
+      name: "수면 7시간 이상"
+      heal_hp: 20
+
+seal:
+  timezone: "Asia/Seoul"
+  weekly_check:
+    day_of_week: "mon"
+    hour: 0
+    minute: 0
+  revival_consecutive_weeks: 2
+  maintenance_titles:
+    - weeks: 4
+      title: "봉인의 수호자"
+    - weeks: 12
+      title: "불굴의 파수꾼"
+    - weeks: 26
+      title: "전설의 봉인자"
