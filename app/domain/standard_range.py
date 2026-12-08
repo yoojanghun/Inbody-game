@@ -13,6 +13,10 @@ def round_half_up(value: float) -> int:
 
 def evaluate(value: float, std_min: float, std_max: float) -> Deviation:
     """Evaluate how far a value deviates from [std_min, std_max]."""
+    if std_min <= 0 or std_max <= 0 or std_min >= std_max:
+        raise ValueError(
+            f"Invalid standard range: std_min={std_min}, std_max={std_max}"
+        )
     if value > std_max:
         return Deviation(Position.ABOVE, round((value - std_max) / std_max, 6))
     if value < std_min:

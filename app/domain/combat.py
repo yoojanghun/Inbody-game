@@ -99,8 +99,20 @@ def resolve_battle(
             boss, dmg, ev_cnt = apply_counter(boss, d_prev, d_cur, can_counter)
             events.extend(ev_cnt)
             if dmg > 0:
+                prev_status = character.status
                 character, ev_dmg = take_damage(character, dmg)
                 events.extend(ev_dmg)
+                if (
+                    prev_status is CharacterStatus.ACTIVE
+                    and character.status is CharacterStatus.EXHAUSTED
+                ):
+                    boss = replace(boss, regress_streak=0)
+                    updated_bosses = [
+                        replace(b, regress_streak=0) for b in updated_bosses
+                    ]
+
+        if character.status is CharacterStatus.EXHAUSTED and boss.regress_streak != 0:
+            boss = replace(boss, regress_streak=0)
 
         updated_bosses.append(boss)
 

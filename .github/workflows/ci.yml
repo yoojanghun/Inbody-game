@@ -16,5 +16,9 @@ jobs:
         run: uv sync
       - name: Run ruff
         run: uv run ruff check .
-      - name: Run pytest
+      - name: Run core requirement tests
+        run: uv run pytest -m core_requirement
+      - name: Run domain coverage tests
+        run: uv run pytest tests/domain --cov=app/domain --cov-fail-under=95
+      - name: Run full pytest
         run: uv run pytest
