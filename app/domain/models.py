@@ -7,6 +7,7 @@ from app.domain.enums import (
     CharacterStatus,
     Direction,
     Metric,
+    Position,
 )
 
 
@@ -21,22 +22,27 @@ class Measurement:
 
 
 @dataclass(frozen=True)
+class Deviation:
+    """Evaluated deviation from a standard range."""
+
+    position: Position
+    d: float
+
+
+@dataclass(frozen=True)
 class TrendPoint:
     """Evaluated moving-average trend for a single metric."""
 
-    metric: Metric
     value: float
     std_min: float
     std_max: float
-    deviation: float
     sample_count: int
-    window_start: date
-    window_end: date
+    as_of: date
 
 
-@dataclass
+@dataclass(frozen=True)
 class Boss:
-    """Domain entity representing an active, defeated, or cracked boss."""
+    """Immutable domain entity representing an active, defeated, or cracked boss."""
 
     boss_type: str
     metric: Metric
@@ -45,6 +51,7 @@ class Boss:
     max_hp: int
     current_hp: int
     attack: int
+    initial_d: float
     best_d: float
     regress_streak: int
     status: BossStatus
@@ -52,9 +59,9 @@ class Boss:
     crack_weeks: int = 0
 
 
-@dataclass
+@dataclass(frozen=True)
 class Character:
-    """Domain entity representing the player's RPG character state."""
+    """Immutable domain entity representing the player's RPG character state."""
 
     hp: int
     max_hp: int
@@ -62,3 +69,12 @@ class Character:
     max_shield: int
     status: CharacterStatus
     phase: CharacterPhase
+
+
+@dataclass(frozen=True)
+class GameState:
+    """Aggregate immutable game state passed into and returned from engine functions."""
+
+    character: Character
+    bosses: tuple[Boss, ...]
+    seal_weeks: int = 0

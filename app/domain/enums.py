@@ -16,6 +16,14 @@ class Direction(StrEnum):
     ABOVE = "above"
 
 
+class Position(StrEnum):
+    """Relative position of a value against a standard range."""
+
+    BELOW = "below"
+    IN_RANGE = "in_range"
+    ABOVE = "above"
+
+
 class BossStatus(StrEnum):
     """Lifecycle status of a boss instance."""
 

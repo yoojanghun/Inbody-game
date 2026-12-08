@@ -80,6 +80,7 @@ class BossInstance(SQLModel, table=True):
     max_hp: int
     current_hp: int
     attack: int
+    initial_d: float
     best_d: float
     regress_streak: int = Field(default=0)
     status: BossStatus = Field(default=BossStatus.ACTIVE)

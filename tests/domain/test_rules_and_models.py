@@ -37,6 +37,7 @@ def test_domain_dataclasses_and_enums() -> None:
         max_hp=80,
         current_hp=80,
         attack=4,
+        initial_d=0.08,
         best_d=0.08,
         regress_streak=0,
         status=BossStatus.ACTIVE,

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from app.domain.enums import Direction, Metric, Position
+
 
 @dataclass(frozen=True)
 class RangeBounds:
@@ -126,6 +128,54 @@ class RulesConfig:
     daily_log: DailyLogConfig
     recovery_quests: RecoveryQuestsConfig
     seal: SealConfig
+
+    @property
+    def tier_thresholds(self) -> tuple[float, ...]:
+        """Return ordered deviation thresholds excluding the open-ended top tier."""
+        return tuple(
+            t.max_deviation for t in self.tiers.thresholds if t.max_deviation is not None
+        )
+
+    def boss_spec_for(self, metric: Metric, position: Position) -> BossDefinition | None:
+        """Look up a boss definition by (metric, position) if configured in rules.yaml."""
+        metric_map = {
+            "skeletal_muscle_mass": Metric.MUSCLE,
+            "body_fat_percentage": Metric.FAT,
+            "visceral_fat_level": Metric.VISCERAL,
+        }
+        cond_map = {
+            "below": Position.BELOW,
+            "deficit": Position.BELOW,
+            "above": Position.ABOVE,
+            "excess": Position.ABOVE,
+        }
+        for spec in self.bosses.definitions.values():
+            if metric_map.get(spec.metric) == metric and cond_map.get(spec.condition) == position:
+                return spec
+        return None
+
+    def boss_spec_by_type(self, boss_type: str) -> BossDefinition | None:
+        """Look up a boss definition by boss_type key."""
+        return self.bosses.definitions.get(boss_type)
+
+    @staticmethod
+    def metric_for_spec(spec: BossDefinition) -> Metric:
+        metric_map = {
+            "skeletal_muscle_mass": Metric.MUSCLE,
+            "body_fat_percentage": Metric.FAT,
+            "visceral_fat_level": Metric.VISCERAL,
+        }
+        return metric_map[spec.metric]
+
+    @staticmethod
+    def direction_for_spec(spec: BossDefinition) -> Direction:
+        cond_map = {
+            "below": Direction.BELOW,
+            "deficit": Direction.BELOW,
+            "above": Direction.ABOVE,
+            "excess": Direction.ABOVE,
+        }
+        return cond_map[spec.condition]
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "RulesConfig":
