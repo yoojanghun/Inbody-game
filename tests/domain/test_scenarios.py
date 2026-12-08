@@ -18,8 +18,8 @@ from tests.conftest import Scenario, has_event, make_boss, make_character, trend
 
 def test_single_bad_reading_is_not_punished(rules: RulesConfig) -> None:
     s = Scenario(rules)
-    s.measure(0, 30)   # 보스 생성: d=0.2, 티어4, HP200, ATK8
-    s.measure(7, 27)   # 추세 28.5 -> d=0.14 -> 데미지 60 (HP 140)
+    s.measure(0, 30)  # 보스 생성: d=0.2, 티어4, HP200, ATK8
+    s.measure(7, 27)  # 추세 28.5 -> d=0.14 -> 데미지 60 (HP 140)
     s.measure(14, 31)  # 단일값 악화, 추세 29.33 -> 후퇴 1회째
 
     boss = s.boss("body_fat_excess")

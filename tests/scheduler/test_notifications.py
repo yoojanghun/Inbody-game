@@ -58,21 +58,30 @@ def test_quiet_hours_daily_cap_and_dedupe(rules: RulesConfig) -> None:
 
         # 밤 23:00에 2건 생성 -> scheduled_for는 익일 08:00 KST
         repos.notifications.enqueue(
-            uid, "INBODY_REMINDER", {"m": 1},
+            uid,
+            "INBODY_REMINDER",
+            {"m": 1},
             datetime(2026, 12, 8, 8, 0, tzinfo=KST).astimezone(UTC),
-            "k1", night,
+            "k1",
+            night,
         )
         repos.notifications.enqueue(
-            uid, "ACTIVITY_NUDGE", {"m": 2},
+            uid,
+            "ACTIVITY_NUDGE",
+            {"m": 2},
             datetime(2026, 12, 8, 8, 0, tzinfo=KST).astimezone(UTC),
-            "k2", night,
+            "k2",
+            night,
         )
         # 같은 dedupe_key 중복 스캔 -> 무시
         assert (
             repos.notifications.enqueue(
-                uid, "INBODY_REMINDER", {"m": 1},
+                uid,
+                "INBODY_REMINDER",
+                {"m": 1},
                 datetime(2026, 12, 8, 8, 0, tzinfo=KST).astimezone(UTC),
-                "k1", night,
+                "k1",
+                night,
             )
             is False
         )

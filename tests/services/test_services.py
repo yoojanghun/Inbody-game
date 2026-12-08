@@ -82,9 +82,7 @@ def test_rollback_on_engine_exception_leaves_no_inbody_record(
             raise
 
     with Session(db_engine) as verify_s:
-        records = verify_s.exec(
-            select(InBodyRecord).where(InBodyRecord.user_id == user_id)
-        ).all()
+        records = verify_s.exec(select(InBodyRecord).where(InBodyRecord.user_id == user_id)).all()
         assert records == []
 
 

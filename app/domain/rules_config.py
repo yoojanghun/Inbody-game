@@ -147,9 +147,7 @@ class RulesConfig:
     @property
     def tier_thresholds(self) -> tuple[float, ...]:
         """Return ordered deviation thresholds excluding the open-ended top tier."""
-        return tuple(
-            t.max_deviation for t in self.tiers.thresholds if t.max_deviation is not None
-        )
+        return tuple(t.max_deviation for t in self.tiers.thresholds if t.max_deviation is not None)
 
     def boss_spec_for(self, metric: Metric, position: Position) -> BossDefinition | None:
         """Look up a boss definition by (metric, position) if configured in rules.yaml."""
@@ -231,9 +229,7 @@ class RulesConfig:
             TierThreshold(
                 name=str(t["name"]),
                 level=int(t["level"]),
-                max_deviation=float(t["max_deviation"])
-                if t["max_deviation"] is not None
-                else None,
+                max_deviation=float(t["max_deviation"]) if t["max_deviation"] is not None else None,
             )
             for t in tiers_raw["thresholds"]
         )

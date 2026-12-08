@@ -44,7 +44,7 @@ def test_apply_counter_warning_then_escalating_damage() -> None:
 
 def test_single_sample_blocks_counter(rules: RulesConfig) -> None:
     s = Scenario(rules)
-    s.measure(0, 30)   # 보스 생성 (HP 200, ATK 8)
+    s.measure(0, 30)  # 보스 생성 (HP 200, ATK 8)
     s.measure(40, 33)  # 21일 윈도우에는 이 값 1개뿐 -> 악화지만 반격 보류
     boss = s.boss("body_fat_excess")
     assert boss.regress_streak == 0

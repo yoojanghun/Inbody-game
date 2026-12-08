@@ -86,9 +86,7 @@ class GameStateRepo:
         )
 
     def load(self, user_id: int) -> LoadedGameState:
-        ch = self.s.exec(
-            select(CharacterTable).where(CharacterTable.user_id == user_id)
-        ).first()
+        ch = self.s.exec(select(CharacterTable).where(CharacterTable.user_id == user_id)).first()
         if ch is None:
             raise NotFoundError(f"Character not found for user_id={user_id}")
         boss_rows = self.s.exec(
@@ -160,9 +158,7 @@ class GameStateRepo:
             ).all()
         }
         prev_map = (
-            {b.boss_type: b for b in previous_state.bosses}
-            if previous_state is not None
-            else {}
+            {b.boss_type: b for b in previous_state.bosses} if previous_state is not None else {}
         )
 
         for boss in new_state.bosses:

@@ -48,15 +48,29 @@ def test_unauthenticated_home_stops_at_login_without_api_calls() -> None:
 
 def test_exhausted_home_shows_recovery_first_and_hides_bosses() -> None:
     char = {
-        "hp": 0, "max_hp": 100, "shield": 0, "max_shield": 30,
-        "status": "exhausted", "phase": "battle", "seal_weeks": 0,
-        "diligence_streak": 2, "titles": [],
+        "hp": 0,
+        "max_hp": 100,
+        "shield": 0,
+        "max_shield": 30,
+        "status": "exhausted",
+        "phase": "battle",
+        "seal_weeks": 0,
+        "diligence_streak": 2,
+        "titles": [],
     }
     boss = {
-        "boss_type": "body_fat_excess", "metric": "fat", "direction": "above",
-        "tier": 4, "max_hp": 200, "current_hp": 150, "attack": 8,
-        "best_d": 0.15, "regress_streak": 0, "status": "active",
-        "revive_count": 0, "crack_weeks": 0,
+        "boss_type": "body_fat_excess",
+        "metric": "fat",
+        "direction": "above",
+        "tier": 4,
+        "max_hp": 200,
+        "current_hp": 150,
+        "attack": 8,
+        "best_d": 0.15,
+        "regress_streak": 0,
+        "status": "active",
+        "revive_count": 0,
+        "crack_weeks": 0,
     }
     at = AppTest.from_file(HOME_PAGE)
     at.session_state["token"] = "t"
@@ -70,15 +84,29 @@ def test_exhausted_home_shows_recovery_first_and_hides_bosses() -> None:
 def test_battle_and_sealed_and_cracked_home_states() -> None:
     # BATTLE
     char_b = {
-        "hp": 100, "max_hp": 100, "shield": 30, "max_shield": 30,
-        "status": "active", "phase": "battle", "seal_weeks": 0,
-        "diligence_streak": 0, "titles": [],
+        "hp": 100,
+        "max_hp": 100,
+        "shield": 30,
+        "max_shield": 30,
+        "status": "active",
+        "phase": "battle",
+        "seal_weeks": 0,
+        "diligence_streak": 0,
+        "titles": [],
     }
     boss_b = {
-        "boss_type": "body_fat_excess", "metric": "fat", "direction": "above",
-        "tier": 4, "max_hp": 200, "current_hp": 200, "attack": 8,
-        "best_d": 0.2, "regress_streak": 0, "status": "active",
-        "revive_count": 0, "crack_weeks": 0,
+        "boss_type": "body_fat_excess",
+        "metric": "fat",
+        "direction": "above",
+        "tier": 4,
+        "max_hp": 200,
+        "current_hp": 200,
+        "attack": 8,
+        "best_d": 0.2,
+        "regress_streak": 0,
+        "status": "active",
+        "revive_count": 0,
+        "crack_weeks": 0,
     }
     at_b = AppTest.from_file(HOME_PAGE)
     at_b.session_state["token"] = "t"

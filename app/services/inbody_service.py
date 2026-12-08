@@ -46,9 +46,7 @@ def validate_inbody(payload: InBodyInput, today: date, rules: RulesConfig) -> No
 
     v = rules.inbody
     if not (
-        v.skeletal_muscle_mass_kg.min
-        <= payload.skeletal_muscle_kg
-        <= v.skeletal_muscle_mass_kg.max
+        v.skeletal_muscle_mass_kg.min <= payload.skeletal_muscle_kg <= v.skeletal_muscle_mass_kg.max
     ):
         raise ValidationError("skeletal_muscle_kg is out of allowed range.")
     if not (v.body_fat_percentage.min <= payload.body_fat_pct <= v.body_fat_percentage.max):

@@ -6,9 +6,9 @@ from tests.conftest import trend
 
 def test_create_bosses_spawns_only_configured_abnormal_metrics(rules: RulesConfig) -> None:
     trends = {
-        Metric.FAT: trend(30.0, std=(10.0, 25.0)),       # 초과 -> 지방의 군주 (T4, HP 200)
-        Metric.MUSCLE: trend(42.0, std=(28.0, 36.0)),    # 근육 초과는 보스 없음
-        Metric.VISCERAL: trend(10.0, std=(1.0, 9.0)),    # 초과 -> 내장의 괴수 (T3, HP 111)
+        Metric.FAT: trend(30.0, std=(10.0, 25.0)),  # 초과 -> 지방의 군주 (T4, HP 200)
+        Metric.MUSCLE: trend(42.0, std=(28.0, 36.0)),  # 근육 초과는 보스 없음
+        Metric.VISCERAL: trend(10.0, std=(1.0, 9.0)),  # 초과 -> 내장의 괴수 (T3, HP 111)
     }
     bosses = create_bosses(trends, rules)
     assert [b.boss_type for b in bosses] == ["body_fat_excess", "visceral_fat_excess"]
@@ -26,8 +26,8 @@ def test_create_bosses_spawns_only_configured_abnormal_metrics(rules: RulesConfi
 
 def test_create_bosses_ignores_fat_deficit_and_all_normal(rules: RulesConfig) -> None:
     trends = {
-        Metric.FAT: trend(8.0, std=(10.0, 25.0)),       # 체지방 미만(허기 유령)은 2차
-        Metric.MUSCLE: trend(32.0, std=(28.0, 36.0)),   # 정상
-        Metric.VISCERAL: trend(5.0, std=(1.0, 9.0)),    # 정상
+        Metric.FAT: trend(8.0, std=(10.0, 25.0)),  # 체지방 미만(허기 유령)은 2차
+        Metric.MUSCLE: trend(32.0, std=(28.0, 36.0)),  # 정상
+        Metric.VISCERAL: trend(5.0, std=(1.0, 9.0)),  # 정상
     }
     assert create_bosses(trends, rules) == ()

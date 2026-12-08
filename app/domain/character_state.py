@@ -62,7 +62,5 @@ def update_phase(
     )
     if next_phase is character.phase:
         return character, []
-    event: DomainEvent = (
-        SealEstablished() if next_phase is CharacterPhase.SEALED else SealBroken()
-    )
+    event: DomainEvent = SealEstablished() if next_phase is CharacterPhase.SEALED else SealBroken()
     return replace(character, phase=next_phase), [event]

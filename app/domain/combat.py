@@ -107,9 +107,7 @@ def resolve_battle(
                     and character.status is CharacterStatus.EXHAUSTED
                 ):
                     boss = replace(boss, regress_streak=0)
-                    updated_bosses = [
-                        replace(b, regress_streak=0) for b in updated_bosses
-                    ]
+                    updated_bosses = [replace(b, regress_streak=0) for b in updated_bosses]
 
         if character.status is CharacterStatus.EXHAUSTED and boss.regress_streak != 0:
             boss = replace(boss, regress_streak=0)

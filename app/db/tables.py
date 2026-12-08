@@ -143,9 +143,7 @@ class ActivityLog(SQLModel, table=True):
 class QuestCompletion(SQLModel, table=True):
     __tablename__ = "quest_completions"
     __table_args__ = (
-        UniqueConstraint(
-            "user_id", "quest_code", "completed_on", name="uq_quest_user_code_date"
-        ),
+        UniqueConstraint("user_id", "quest_code", "completed_on", name="uq_quest_user_code_date"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -175,9 +173,7 @@ class Streak(SQLModel, table=True):
 
 class UserTitle(SQLModel, table=True):
     __tablename__ = "user_titles"
-    __table_args__ = (
-        UniqueConstraint("user_id", "title_code", name="uq_title_user_code"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "title_code", name="uq_title_user_code"),)
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
@@ -255,9 +251,7 @@ class Notification(SQLModel, table=True):
 
 class NotificationSetting(SQLModel, table=True):
     __tablename__ = "notification_settings"
-    __table_args__ = (
-        UniqueConstraint("user_id", "kind", name="uq_notif_setting_user_kind"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "kind", name="uq_notif_setting_user_kind"),)
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)

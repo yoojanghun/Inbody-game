@@ -4,7 +4,13 @@ from sqlmodel import Session, select
 
 from app.api.deps import CurrentUser, get_app_rules, get_current_user
 from app.api.limiter import limiter
-from app.api.schemas import LoginRequest, SignupRequest, TokenOut, UserOut
+from app.api.schemas import (
+    DeleteAccountRequest,
+    LoginRequest,
+    SignupRequest,
+    TokenOut,
+    UserOut,
+)
 from app.config import Settings, get_settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.repositories.game_state_repo import GameStateRepo
@@ -94,9 +100,13 @@ def get_me(
 
 @router.delete("/me", status_code=204)
 def delete_me(
+    body: DeleteAccountRequest,
     user: CurrentUser = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> Response:
+    row = session.get(User, user.id)
+    if row is None or not verify_password(body.password, row.password_hash):
+        raise AuthError("비밀번호가 올바르지 않습니다.", code="INVALID_CREDENTIALS")
     for model in (
         Notification,
         NotificationSetting,

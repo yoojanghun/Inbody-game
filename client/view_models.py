@@ -3,6 +3,12 @@ from typing import Any
 
 from client.api import ApiError
 
+MEDICAL_DISCLAIMER = (
+    "이 앱은 건강 관리 동기를 돕기 위한 게임형 도구이며, "
+    "의학적 진단·치료·상담을 제공하지 않습니다. "
+    "건강 상태나 운동·식단 변경에 대한 판단은 의사 등 전문가와 상의하세요."
+)
+
 BOSS_NAMES: dict[str, str] = {
     "body_fat_excess": "지방의 군주",
     "skeletal_muscle_deficit": "근손실의 망령",

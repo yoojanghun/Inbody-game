@@ -127,9 +127,12 @@ def test_sealed_week_excluded_and_catchup_matches_ontime(rules: RulesConfig) -> 
     uid_b = _create_sealed_user(sf_b, "b@ex.com", wed, rules)
 
     # 11/23 주는 봉인 주라 11/30 월요일에 판정 안 됨
-    assert run_weekly_judgements(
-        now=datetime(2026, 11, 30, 0, 10, tzinfo=KST), session_factory=sf_a, rules=rules
-    ).ok == 0
+    assert (
+        run_weekly_judgements(
+            now=datetime(2026, 11, 30, 0, 10, tzinfo=KST), session_factory=sf_a, rules=rules
+        ).ok
+        == 0
+    )
 
     # 매주 측정 입력 (11/30, 12/7, 12/14)
     for sf, uid in ((sf_a, uid_a), (sf_b, uid_b)):

@@ -10,9 +10,7 @@ class TitleRepo:
         self.s = session
 
     def owned_codes(self, user_id: int) -> set[str]:
-        rows = self.s.exec(
-            select(UserTitle.title_code).where(UserTitle.user_id == user_id)
-        ).all()
+        rows = self.s.exec(select(UserTitle.title_code).where(UserTitle.user_id == user_id)).all()
         return set(rows)
 
     def grant(self, user_id: int, title_code: str, earned_at: datetime) -> bool:
@@ -23,8 +21,6 @@ class TitleRepo:
         ).first()
         if existing is not None:
             return False
-        self.s.add(
-            UserTitle(user_id=user_id, title_code=title_code, earned_at=earned_at)
-        )
+        self.s.add(UserTitle(user_id=user_id, title_code=title_code, earned_at=earned_at))
         self.s.flush()
         return True

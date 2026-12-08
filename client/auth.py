@@ -4,7 +4,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from client.api import ApiClient, ApiError
-from client.view_models import friendly_error
+from client.view_models import MEDICAL_DISCLAIMER, friendly_error
 
 DEFAULT_API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
@@ -40,8 +40,16 @@ def show_login_form() -> None:
         s_email = st.text_input("이메일", key="su_email", placeholder="hero@example.com")
         s_pw = st.text_input("비밀번호 (8자 이상)", type="password", key="su_pw")
         s_nick = st.text_input("닉네임", key="su_nick", placeholder="모험가")
+        st.caption(MEDICAL_DISCLAIMER)
+        agreed = st.checkbox(
+            "이 서비스는 의료 서비스가 아님을 이해했습니다.",
+            key="su_agree_disclaimer",
+        )
         s_submitted = st.form_submit_button("가입하기")
         if s_submitted:
+            if not agreed:
+                st.warning("가입을 위해 안내 사항 확인에 체크해 주세요.")
+                return
             try:
                 c = build_client()
                 c.signup(s_email, s_pw, s_nick)

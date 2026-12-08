@@ -215,10 +215,7 @@ def judge_pending_weeks(
     """Judge all missing weeks for one user in chronological order, 1 tx per week."""
     with session_factory() as s:
         loaded = Repos(s).game.load(user_id)
-        if (
-            loaded.state.character.phase is not CharacterPhase.SEALED
-            or loaded.sealed_on is None
-        ):
+        if loaded.state.character.phase is not CharacterPhase.SEALED or loaded.sealed_on is None:
             return 0
         weeks = pending_weeks(s, user_id, loaded.sealed_on, up_to_week_start)
 

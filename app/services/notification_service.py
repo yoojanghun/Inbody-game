@@ -139,9 +139,7 @@ def scan_recovery_nudges(
     created = 0
 
     exhausted_chars = session.exec(
-        select(CharacterTable).where(
-            CharacterTable.status == CharacterStatus.EXHAUSTED.value
-        )
+        select(CharacterTable).where(CharacterTable.status == CharacterStatus.EXHAUSTED.value)
     ).all()
     for ch in exhausted_chars:
         if (
@@ -157,10 +155,7 @@ def scan_recovery_nudges(
         )
         if total_sent >= rules.notifications.recovery_max_nudges:
             continue
-        if (
-            repos.notifications.count_kind_since(ch.user_id, "RECOVERY_NUDGE", cooldown_since)
-            > 0
-        ):
+        if repos.notifications.count_kind_since(ch.user_id, "RECOVERY_NUDGE", cooldown_since) > 0:
             continue
         ok = repos.notifications.enqueue(
             user_id=ch.user_id,

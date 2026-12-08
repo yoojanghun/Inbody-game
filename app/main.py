@@ -35,8 +35,14 @@ MAX_BODY_BYTES = 64 * 1024  # 64 KB
 async def lifespan(_: FastAPI):
     """Validate config/rules.yaml and ensure DB tables exist on startup."""
     cfg = get_settings()
-    if not cfg.jwt_secret:
+    secret = cfg.jwt_secret.get_secret_value()
+    if not secret:
         raise RuntimeError("JWT_SECRET environment variable must be set.")
+    if cfg.environment == "production":
+        if len(secret) < 32:
+            raise RuntimeError("JWT_SECRET must be at least 32 characters in production.")
+        if "*" in cfg.cors_origins:
+            raise RuntimeError("Wildcard CORS origin is forbidden in production.")
     get_rules()
     create_db_and_tables()
     yield

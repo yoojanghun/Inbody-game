@@ -29,7 +29,8 @@ def create_access_token(
     now: datetime | None = None,
 ) -> str:
     """Create a signed HS256 JWT access token."""
-    if not settings.jwt_secret:
+    secret = settings.jwt_secret.get_secret_value()
+    if not secret:
         raise RuntimeError("JWT_SECRET is not configured.")
     issued_at = now or datetime.now(UTC)
     exp = issued_at + timedelta(minutes=settings.access_token_expire_minutes)
@@ -38,17 +39,18 @@ def create_access_token(
         "iat": int(issued_at.timestamp()),
         "exp": int(exp.timestamp()),
     }
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    return jwt.encode(payload, secret, algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(token: str, settings: Settings) -> int:
     """Decode and validate a JWT access token and return user_id."""
-    if not settings.jwt_secret:
+    secret = settings.jwt_secret.get_secret_value()
+    if not secret:
         raise AuthError("인증 설정이 올바르지 않습니다.", code="AUTH_MISCONFIGURED")
     try:
         payload = jwt.decode(
             token,
-            settings.jwt_secret,
+            secret,
             algorithms=[settings.jwt_algorithm],
         )
         return int(payload["sub"])

@@ -10,9 +10,7 @@ def test_weekly_job_fires_monday_0010_kst() -> None:
     job = sched.get_job("weekly_judgement")
     assert job is not None
     base = datetime(2026, 12, 3, 12, 0, tzinfo=KST)  # 목요일
-    assert job.trigger.get_next_fire_time(None, base) == datetime(
-        2026, 12, 7, 0, 10, tzinfo=KST
-    )
+    assert job.trigger.get_next_fire_time(None, base) == datetime(2026, 12, 7, 0, 10, tzinfo=KST)
 
 
 def test_scheduler_jobs_and_web_default_disabled() -> None:

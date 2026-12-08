@@ -121,6 +121,7 @@ def test_inbody_same_day_reentry_and_improvement(
 def test_quests_activity_events_and_no_sensitive_fields(
     client: TestClient,
     api_clock: dict[str, datetime],
+    api_session,
 ) -> None:
     token = signup_and_login(client)
     headers = {"Authorization": f"Bearer {token}"}
@@ -165,5 +166,20 @@ def test_quests_activity_events_and_no_sensitive_fields(
     assert "version" not in ch
     summary = client.get("/summary-card", headers=headers)
     assert summary.status_code == 200
-    assert client.delete("/me", headers=headers).status_code == 204
+
+    # 잘못된 비밀번호로 삭제 시 401
+    r_bad_del = client.request("DELETE", "/me", json={"password": "wrong"}, headers=headers)
+    assert r_bad_del.status_code == 401
+
+    # 올바른 비밀번호로 삭제 시 204 + 모든 user_id 테이블에서 0행 검증
+    r_del = client.request("DELETE", "/me", json={"password": "secret1234"}, headers=headers)
+    assert r_del.status_code == 204
     assert client.get("/me", headers=headers).status_code == 401
+
+    from sqlalchemy import select as sa_select
+    from sqlmodel import SQLModel
+
+    for table in SQLModel.metadata.tables.values():
+        if "user_id" in table.c:
+            rows = api_session.exec(sa_select(table).where(table.c.user_id == me["id"])).all()
+            assert rows == [], f"Leftover rows in {table.name}"

@@ -1,28 +1,64 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-inbody}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-inbody_rpg}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-inbody} -d ${POSTGRES_DB:-inbody_rpg}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    command: alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-inbody}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-inbody_rpg}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   api:
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
-      DATABASE_URL: sqlite:///./data/inbody_rpg.db
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-in-prod-32b}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-inbody}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-inbody_rpg}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       SCHEDULER_ENABLED: "false"
     ports:
       - "8000:8000"
-    volumes:
-      - app_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   scheduler:
     build: .
     command: python -m app.scheduler.main
     environment:
-      DATABASE_URL: sqlite:///./data/inbody_rpg.db
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-in-prod-32b}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-inbody}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-inbody_rpg}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     deploy:
       replicas: 1
-    volumes:
-      - app_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.db.session import session_scope; from app.db.repositories import Repos; from datetime import UTC, datetime, timedelta; s=session_scope().__enter__(); jr=Repos(s).job_runs.latest('dispatch_notifications'); exit(0 if jr is None or jr.started_at >= datetime.now(UTC)-timedelta(hours=1) else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
     depends_on:
-      - api
+      migrate:
+        condition: service_completed_successfully
 
   client:
     build: .
@@ -32,7 +68,8 @@ services:
     ports:
       - "8501:8501"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
-  app_data:
+  pg_data:

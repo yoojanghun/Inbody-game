@@ -53,9 +53,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=400, content=_error_body(exc.code, str(exc)))
 
     @app.exception_handler(RequestValidationError)
-    async def pydantic_validation_handler(
-        _: Request, exc: RequestValidationError
-    ) -> JSONResponse:
+    async def pydantic_validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
             content=_error_body(

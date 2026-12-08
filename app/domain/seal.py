@@ -53,9 +53,7 @@ def judge_week(
 
         d = directional_d(boss.direction, trends[boss.metric])
         if d <= 0:
-            new_bosses.append(
-                replace(boss, status=BossStatus.DEFEATED, crack_weeks=0)
-            )
+            new_bosses.append(replace(boss, status=BossStatus.DEFEATED, crack_weeks=0))
             continue
 
         next_crack_weeks = boss.crack_weeks + 1
@@ -86,9 +84,7 @@ def judge_week(
                     crack_weeks=next_crack_weeks,
                 )
             )
-            events.append(
-                CrackWarning(boss_type=boss.boss_type, crack_weeks=next_crack_weeks)
-            )
+            events.append(CrackWarning(boss_type=boss.boss_type, crack_weeks=next_crack_weeks))
             any_cracked = True
 
     if any_revived:

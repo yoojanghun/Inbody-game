@@ -6,21 +6,86 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
-  lint-and-test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - name: Install dependencies
-        run: uv sync
-      - name: Run ruff
-        run: uv run ruff check .
-      - name: Verify Alembic migration on empty DB
-        run: uv run alembic upgrade head
-      - name: Run core requirement tests
-        run: uv run pytest -m core_requirement
-      - name: Run domain coverage tests
-        run: uv run pytest tests/domain --cov=app/domain --cov-fail-under=95
-      - name: Run full pytest
-        run: uv run pytest
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  core-requirements:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest -m core_requirement -v
+
+  test:
+    needs: core-requirements
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-test-secret-key-at-least-32-bytes!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest tests/domain --cov=app/domain --cov-fail-under=95
+      - run: uv run pytest -v
+
+  migration:
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: inbody
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: inbody_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://inbody:ci_password@localhost:5432/inbody_test
+      JWT_SECRET: ci-test-secret-key-at-least-32-bytes!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run alembic upgrade head
+      - run: uv run alembic downgrade base
+      - run: uv run alembic upgrade head
+
+  docker-build:
+    needs: [test, migration]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: inbody-rpg:ci
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

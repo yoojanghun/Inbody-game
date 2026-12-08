@@ -2,7 +2,7 @@ import streamlit as st
 
 from client.api import ApiError, SessionExpired
 from client.auth import ensure_login
-from client.view_models import boss_card, friendly_error
+from client.view_models import MEDICAL_DISCLAIMER, boss_card, friendly_error
 
 api = ensure_login()
 st.title("🏆 요약 카드")
@@ -30,3 +30,6 @@ st.subheader("보스 현황")
 for b in card.get("bosses", []):
     bc = boss_card(b)
     st.write(f"- **{bc.name}** ({bc.tier_label}) · {bc.status_badge} ({bc.hp_text})")
+
+st.divider()
+st.caption(MEDICAL_DISCLAIMER)

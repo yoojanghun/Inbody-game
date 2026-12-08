@@ -100,9 +100,7 @@ def log_activity(
                     now=now,
                 )
                 shield_bonus += ev.amount
-            elif isinstance(ev, TitleEarned) and repos.titles.grant(
-                user_id, ev.title, now
-            ):
+            elif isinstance(ev, TitleEarned) and repos.titles.grant(user_id, ev.title, now):
                 earned_titles.append(ev.title)
 
     return ActivityResult(
