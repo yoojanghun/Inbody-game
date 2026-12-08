@@ -84,3 +84,10 @@ class BossRevived(DomainEvent):
 @dataclass(frozen=True)
 class TitleEarned(DomainEvent):
     title: str
+
+
+@dataclass(frozen=True)
+class ShieldBonus(DomainEvent):
+    days: int
+    amount: int
+    streak_start: str

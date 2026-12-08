@@ -16,6 +16,8 @@ jobs:
         run: uv sync
       - name: Run ruff
         run: uv run ruff check .
+      - name: Verify Alembic migration on empty DB
+        run: uv run alembic upgrade head
       - name: Run core requirement tests
         run: uv run pytest -m core_requirement
       - name: Run domain coverage tests

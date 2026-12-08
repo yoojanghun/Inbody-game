@@ -24,6 +24,8 @@ def process_inbody(
     history: dict[Metric, list[Measurement]],
     new_date: date,
     rules: RulesConfig,
+    *,
+    first_record: bool | None = None,
 ) -> Transition:
     """Orchestrate trend calculation, boss spawn/battle, and phase transition."""
     pairs = {
@@ -40,7 +42,8 @@ def process_inbody(
     character = state.character
     bosses = state.bosses
 
-    if not bosses and not prev:
+    is_first = first_record if first_record is not None else (not bosses and not prev)
+    if is_first:
         bosses = create_bosses(cur, rules)
         for boss in bosses:
             events.append(

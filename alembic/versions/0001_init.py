@@ -1,8 +1,8 @@
-"""initial tables
+"""init
 
-Revision ID: df749a4016de
+Revision ID: 0001
 Revises: 
-Create Date: 2026-12-07 16:58:04.855268
+Create Date: 2026-12-08 22:02:49.771136
 
 """
 from typing import Sequence, Union
@@ -13,7 +13,7 @@ import sqlmodel
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'df749a4016de'
+revision: str = '0001'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -30,7 +30,9 @@ def upgrade() -> None:
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
+    with op.batch_alter_table('users', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_users_email'), ['email'], unique=True)
+
     op.create_table('activity_logs',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -44,39 +46,55 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'log_date', name='uq_activity_user_date')
     )
-    op.create_index(op.f('ix_activity_logs_log_date'), 'activity_logs', ['log_date'], unique=False)
-    op.create_index(op.f('ix_activity_logs_user_id'), 'activity_logs', ['user_id'], unique=False)
+    with op.batch_alter_table('activity_logs', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_activity_logs_log_date'), ['log_date'], unique=False)
+        batch_op.create_index(batch_op.f('ix_activity_logs_user_id'), ['user_id'], unique=False)
+        batch_op.create_index('ix_activity_user_log_date', ['user_id', 'log_date'], unique=False)
+
     op.create_table('boss_instances',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('boss_type', sqlmodel.sql.sqltypes.AutoString(length=64), nullable=False),
-    sa.Column('metric', sa.Enum('MUSCLE', 'FAT', 'VISCERAL', name='metric'), nullable=False),
-    sa.Column('direction', sa.Enum('BELOW', 'ABOVE', name='direction'), nullable=False),
+    sa.Column('metric', sa.String(length=16), nullable=False),
+    sa.Column('direction', sa.String(length=16), nullable=False),
     sa.Column('tier', sa.Integer(), nullable=False),
     sa.Column('max_hp', sa.Integer(), nullable=False),
     sa.Column('current_hp', sa.Integer(), nullable=False),
     sa.Column('attack', sa.Integer(), nullable=False),
+    sa.Column('initial_d', sa.Float(), nullable=False),
     sa.Column('best_d', sa.Float(), nullable=False),
     sa.Column('regress_streak', sa.Integer(), nullable=False),
-    sa.Column('status', sa.Enum('ACTIVE', 'DEFEATED', 'CRACKED', name='bossstatus'), nullable=False),
+    sa.Column('status', sa.String(length=16), nullable=False),
     sa.Column('revive_count', sa.Integer(), nullable=False),
     sa.Column('crack_weeks', sa.Integer(), nullable=False),
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.Column('defeated_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=True),
+    sa.CheckConstraint("direction IN ('below', 'above')", name='ck_boss_direction'),
+    sa.CheckConstraint("metric IN ('muscle', 'fat', 'visceral')", name='ck_boss_metric'),
+    sa.CheckConstraint("status IN ('active', 'defeated', 'cracked')", name='ck_boss_status'),
+    sa.CheckConstraint('current_hp >= 0', name='ck_boss_hp_non_negative'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('user_id', 'boss_type', name='uq_boss_user_type')
     )
-    op.create_index(op.f('ix_boss_instances_user_id'), 'boss_instances', ['user_id'], unique=False)
+    with op.batch_alter_table('boss_instances', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_boss_instances_user_id'), ['user_id'], unique=False)
+
     op.create_table('characters',
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('hp', sa.Integer(), nullable=False),
     sa.Column('max_hp', sa.Integer(), nullable=False),
     sa.Column('shield', sa.Integer(), nullable=False),
     sa.Column('max_shield', sa.Integer(), nullable=False),
-    sa.Column('status', sa.Enum('ACTIVE', 'EXHAUSTED', name='characterstatus'), nullable=False),
-    sa.Column('phase', sa.Enum('BATTLE', 'SEALED', name='characterphase'), nullable=False),
+    sa.Column('status', sa.String(length=16), nullable=False),
+    sa.Column('phase', sa.String(length=16), nullable=False),
+    sa.Column('seal_weeks', sa.Integer(), nullable=False),
     sa.Column('last_evaluated_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=True),
     sa.Column('version', sa.Integer(), nullable=False),
+    sa.CheckConstraint("phase IN ('battle', 'sealed')", name='ck_character_phase'),
+    sa.CheckConstraint("status IN ('active', 'exhausted')", name='ck_character_status'),
+    sa.CheckConstraint('hp >= 0', name='ck_character_hp_non_negative'),
+    sa.CheckConstraint('shield >= 0', name='ck_character_shield_non_negative'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('user_id')
     )
@@ -84,13 +102,18 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('type', sqlmodel.sql.sqltypes.AutoString(length=64), nullable=False),
+    sa.Column('dedupe_key', sqlmodel.sql.sqltypes.AutoString(length=128), nullable=True),
     sa.Column('payload', sa.JSON(), nullable=True),
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_events_type'), 'events', ['type'], unique=False)
-    op.create_index(op.f('ix_events_user_id'), 'events', ['user_id'], unique=False)
+    with op.batch_alter_table('events', schema=None) as batch_op:
+        batch_op.create_index('ix_event_user_created_at', ['user_id', 'created_at'], unique=False)
+        batch_op.create_index(batch_op.f('ix_events_type'), ['type'], unique=False)
+        batch_op.create_index(batch_op.f('ix_events_user_id'), ['user_id'], unique=False)
+        batch_op.create_index('uq_event_user_dedupe_key', ['user_id', 'dedupe_key'], unique=True, sqlite_where=sa.text('dedupe_key IS NOT NULL'), postgresql_where=sa.text('dedupe_key IS NOT NULL'))
+
     op.create_table('inbody_records',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -109,8 +132,11 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'measured_on', name='uq_inbody_user_date')
     )
-    op.create_index(op.f('ix_inbody_records_measured_on'), 'inbody_records', ['measured_on'], unique=False)
-    op.create_index(op.f('ix_inbody_records_user_id'), 'inbody_records', ['user_id'], unique=False)
+    with op.batch_alter_table('inbody_records', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_inbody_records_measured_on'), ['measured_on'], unique=False)
+        batch_op.create_index(batch_op.f('ix_inbody_records_user_id'), ['user_id'], unique=False)
+        batch_op.create_index('ix_inbody_user_measured_on', ['user_id', 'measured_on'], unique=False)
+
     op.create_table('quest_completions',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -121,20 +147,25 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'quest_code', 'completed_on', name='uq_quest_user_code_date')
     )
-    op.create_index(op.f('ix_quest_completions_completed_on'), 'quest_completions', ['completed_on'], unique=False)
-    op.create_index(op.f('ix_quest_completions_user_id'), 'quest_completions', ['user_id'], unique=False)
+    with op.batch_alter_table('quest_completions', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_quest_completions_completed_on'), ['completed_on'], unique=False)
+        batch_op.create_index(batch_op.f('ix_quest_completions_user_id'), ['user_id'], unique=False)
+
     op.create_table('streaks',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
-    sa.Column('kind', sa.Enum('DILIGENCE', 'SEAL_MAINTAIN', name='streakkind'), nullable=False),
+    sa.Column('kind', sa.String(length=32), nullable=False),
     sa.Column('current_count', sa.Integer(), nullable=False),
     sa.Column('best_count', sa.Integer(), nullable=False),
     sa.Column('updated_on', sa.Date(), nullable=True),
+    sa.CheckConstraint("kind IN ('diligence', 'seal_maintain')", name='ck_streak_kind'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'kind', name='uq_streak_user_kind')
     )
-    op.create_index(op.f('ix_streaks_user_id'), 'streaks', ['user_id'], unique=False)
+    with op.batch_alter_table('streaks', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_streaks_user_id'), ['user_id'], unique=False)
+
     op.create_table('user_titles',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -144,46 +175,73 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'title_code', name='uq_title_user_code')
     )
-    op.create_index(op.f('ix_user_titles_user_id'), 'user_titles', ['user_id'], unique=False)
+    with op.batch_alter_table('user_titles', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_user_titles_user_id'), ['user_id'], unique=False)
+
     op.create_table('weekly_judgements',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('week_start', sa.Date(), nullable=False),
-    sa.Column('result', sa.Enum('MAINTAINED', 'CRACK_WARNING', 'REVIVED', 'SKIPPED', name='judgementresult'), nullable=False),
+    sa.Column('result', sa.String(length=32), nullable=False),
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
+    sa.CheckConstraint("result IN ('maintained', 'crack_warning', 'revived', 'skipped')", name='ck_judgement_result'),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('user_id', 'week_start', name='uq_judgement_user_week')
     )
-    op.create_index(op.f('ix_weekly_judgements_user_id'), 'weekly_judgements', ['user_id'], unique=False)
-    op.create_index(op.f('ix_weekly_judgements_week_start'), 'weekly_judgements', ['week_start'], unique=False)
+    with op.batch_alter_table('weekly_judgements', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_weekly_judgements_user_id'), ['user_id'], unique=False)
+        batch_op.create_index(batch_op.f('ix_weekly_judgements_week_start'), ['week_start'], unique=False)
+
     # ### end Alembic commands ###
 
 
 def downgrade() -> None:
     # ### commands auto generated by Alembic - please adjust! ###
-    op.drop_index(op.f('ix_weekly_judgements_week_start'), table_name='weekly_judgements')
-    op.drop_index(op.f('ix_weekly_judgements_user_id'), table_name='weekly_judgements')
+    with op.batch_alter_table('weekly_judgements', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_weekly_judgements_week_start'))
+        batch_op.drop_index(batch_op.f('ix_weekly_judgements_user_id'))
+
     op.drop_table('weekly_judgements')
-    op.drop_index(op.f('ix_user_titles_user_id'), table_name='user_titles')
+    with op.batch_alter_table('user_titles', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_user_titles_user_id'))
+
     op.drop_table('user_titles')
-    op.drop_index(op.f('ix_streaks_user_id'), table_name='streaks')
+    with op.batch_alter_table('streaks', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_streaks_user_id'))
+
     op.drop_table('streaks')
-    op.drop_index(op.f('ix_quest_completions_user_id'), table_name='quest_completions')
-    op.drop_index(op.f('ix_quest_completions_completed_on'), table_name='quest_completions')
+    with op.batch_alter_table('quest_completions', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_quest_completions_user_id'))
+        batch_op.drop_index(batch_op.f('ix_quest_completions_completed_on'))
+
     op.drop_table('quest_completions')
-    op.drop_index(op.f('ix_inbody_records_user_id'), table_name='inbody_records')
-    op.drop_index(op.f('ix_inbody_records_measured_on'), table_name='inbody_records')
+    with op.batch_alter_table('inbody_records', schema=None) as batch_op:
+        batch_op.drop_index('ix_inbody_user_measured_on')
+        batch_op.drop_index(batch_op.f('ix_inbody_records_user_id'))
+        batch_op.drop_index(batch_op.f('ix_inbody_records_measured_on'))
+
     op.drop_table('inbody_records')
-    op.drop_index(op.f('ix_events_user_id'), table_name='events')
-    op.drop_index(op.f('ix_events_type'), table_name='events')
+    with op.batch_alter_table('events', schema=None) as batch_op:
+        batch_op.drop_index('uq_event_user_dedupe_key', sqlite_where=sa.text('dedupe_key IS NOT NULL'), postgresql_where=sa.text('dedupe_key IS NOT NULL'))
+        batch_op.drop_index(batch_op.f('ix_events_user_id'))
+        batch_op.drop_index(batch_op.f('ix_events_type'))
+        batch_op.drop_index('ix_event_user_created_at')
+
     op.drop_table('events')
     op.drop_table('characters')
-    op.drop_index(op.f('ix_boss_instances_user_id'), table_name='boss_instances')
+    with op.batch_alter_table('boss_instances', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_boss_instances_user_id'))
+
     op.drop_table('boss_instances')
-    op.drop_index(op.f('ix_activity_logs_user_id'), table_name='activity_logs')
-    op.drop_index(op.f('ix_activity_logs_log_date'), table_name='activity_logs')
+    with op.batch_alter_table('activity_logs', schema=None) as batch_op:
+        batch_op.drop_index('ix_activity_user_log_date')
+        batch_op.drop_index(batch_op.f('ix_activity_logs_user_id'))
+        batch_op.drop_index(batch_op.f('ix_activity_logs_log_date'))
+
     op.drop_table('activity_logs')
-    op.drop_index(op.f('ix_users_email'), table_name='users')
+    with op.batch_alter_table('users', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_users_email'))
+
     op.drop_table('users')
     # ### end Alembic commands ###

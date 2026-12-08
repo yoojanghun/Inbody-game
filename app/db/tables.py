@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Column, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Column, Index, String, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from app.domain.enums import (
@@ -34,6 +34,7 @@ class InBodyRecord(SQLModel, table=True):
     __tablename__ = "inbody_records"
     __table_args__ = (
         UniqueConstraint("user_id", "measured_on", name="uq_inbody_user_date"),
+        Index("ix_inbody_user_measured_on", "user_id", "measured_on"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -56,26 +57,52 @@ class InBodyRecord(SQLModel, table=True):
 
 class CharacterTable(SQLModel, table=True):
     __tablename__ = "characters"
+    __table_args__ = (
+        CheckConstraint("hp >= 0", name="ck_character_hp_non_negative"),
+        CheckConstraint("shield >= 0", name="ck_character_shield_non_negative"),
+        CheckConstraint("status IN ('active', 'exhausted')", name="ck_character_status"),
+        CheckConstraint("phase IN ('battle', 'sealed')", name="ck_character_phase"),
+    )
 
     user_id: int = Field(foreign_key="users.id", primary_key=True)
     hp: int = Field(default=100)
     max_hp: int = Field(default=100)
     shield: int = Field(default=0)
     max_shield: int = Field(default=30)
-    status: CharacterStatus = Field(default=CharacterStatus.ACTIVE)
-    phase: CharacterPhase = Field(default=CharacterPhase.BATTLE)
+    status: str = Field(
+        default=CharacterStatus.ACTIVE.value,
+        sa_column=Column(String(16), nullable=False),
+    )
+    phase: str = Field(
+        default=CharacterPhase.BATTLE.value,
+        sa_column=Column(String(16), nullable=False),
+    )
+    seal_weeks: int = Field(default=0)
     last_evaluated_at: datetime | None = Field(default=None)
     version: int = Field(default=1)
 
 
 class BossInstance(SQLModel, table=True):
     __tablename__ = "boss_instances"
+    __table_args__ = (
+        UniqueConstraint("user_id", "boss_type", name="uq_boss_user_type"),
+        CheckConstraint("current_hp >= 0", name="ck_boss_hp_non_negative"),
+        CheckConstraint("metric IN ('muscle', 'fat', 'visceral')", name="ck_boss_metric"),
+        CheckConstraint("direction IN ('below', 'above')", name="ck_boss_direction"),
+        CheckConstraint("status IN ('active', 'defeated', 'cracked')", name="ck_boss_status"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
     boss_type: str = Field(max_length=64)
-    metric: Metric
-    direction: Direction
+    metric: str = Field(
+        default=Metric.FAT.value,
+        sa_column=Column(String(16), nullable=False),
+    )
+    direction: str = Field(
+        default=Direction.ABOVE.value,
+        sa_column=Column(String(16), nullable=False),
+    )
     tier: int
     max_hp: int
     current_hp: int
@@ -83,7 +110,10 @@ class BossInstance(SQLModel, table=True):
     initial_d: float
     best_d: float
     regress_streak: int = Field(default=0)
-    status: BossStatus = Field(default=BossStatus.ACTIVE)
+    status: str = Field(
+        default=BossStatus.ACTIVE.value,
+        sa_column=Column(String(16), nullable=False),
+    )
     revive_count: int = Field(default=0)
     crack_weeks: int = Field(default=0)
     created_at: datetime = Field(default_factory=utc_now)
@@ -94,6 +124,7 @@ class ActivityLog(SQLModel, table=True):
     __tablename__ = "activity_logs"
     __table_args__ = (
         UniqueConstraint("user_id", "log_date", name="uq_activity_user_date"),
+        Index("ix_activity_user_log_date", "user_id", "log_date"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -125,11 +156,15 @@ class Streak(SQLModel, table=True):
     __tablename__ = "streaks"
     __table_args__ = (
         UniqueConstraint("user_id", "kind", name="uq_streak_user_kind"),
+        CheckConstraint("kind IN ('diligence', 'seal_maintain')", name="ck_streak_kind"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
-    kind: StreakKind
+    kind: str = Field(
+        default=StreakKind.DILIGENCE.value,
+        sa_column=Column(String(32), nullable=False),
+    )
     current_count: int = Field(default=0)
     best_count: int = Field(default=0)
     updated_on: date | None = Field(default=None)
@@ -151,20 +186,39 @@ class WeeklyJudgement(SQLModel, table=True):
     __tablename__ = "weekly_judgements"
     __table_args__ = (
         UniqueConstraint("user_id", "week_start", name="uq_judgement_user_week"),
+        CheckConstraint(
+            "result IN ('maintained', 'crack_warning', 'revived', 'skipped')",
+            name="ck_judgement_result",
+        ),
     )
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
     week_start: date = Field(index=True)
-    result: JudgementResult
+    result: str = Field(
+        default=JudgementResult.MAINTAINED.value,
+        sa_column=Column(String(32), nullable=False),
+    )
     created_at: datetime = Field(default_factory=utc_now)
 
 
 class Event(SQLModel, table=True):
     __tablename__ = "events"
+    __table_args__ = (
+        Index("ix_event_user_created_at", "user_id", "created_at"),
+        Index(
+            "uq_event_user_dedupe_key",
+            "user_id",
+            "dedupe_key",
+            unique=True,
+            sqlite_where=text("dedupe_key IS NOT NULL"),
+            postgresql_where=text("dedupe_key IS NOT NULL"),
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
     type: str = Field(max_length=64, index=True)
+    dedupe_key: str | None = Field(default=None, max_length=128)
     payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=utc_now)
