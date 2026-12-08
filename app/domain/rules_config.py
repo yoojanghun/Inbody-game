@@ -117,6 +117,20 @@ class SealConfig:
 
 
 @dataclass(frozen=True)
+class NotificationsConfig:
+    daily_max_per_user: int = 1
+    quiet_hours_start: int = 22
+    quiet_hours_end: int = 8
+    max_dispatch_attempts: int = 3
+    inbody_battle_days: int = 10
+    inbody_cooldown_days: int = 7
+    activity_inactivity_days: int = 3
+    recovery_exhausted_days: int = 2
+    recovery_cooldown_days: int = 3
+    recovery_max_nudges: int = 3
+
+
+@dataclass(frozen=True)
 class RulesConfig:
     """Typed, validated representation of rules.yaml."""
 
@@ -128,6 +142,7 @@ class RulesConfig:
     daily_log: DailyLogConfig
     recovery_quests: RecoveryQuestsConfig
     seal: SealConfig
+    notifications: NotificationsConfig = NotificationsConfig()
 
     @property
     def tier_thresholds(self) -> tuple[float, ...]:
@@ -304,6 +319,24 @@ class RulesConfig:
             maintenance_titles=titles,
         )
 
+        notif_raw = raw.get("notifications", {})
+        notifications = (
+            NotificationsConfig(
+                daily_max_per_user=int(notif_raw.get("daily_max_per_user", 1)),
+                quiet_hours_start=int(notif_raw.get("quiet_hours_start", 22)),
+                quiet_hours_end=int(notif_raw.get("quiet_hours_end", 8)),
+                max_dispatch_attempts=int(notif_raw.get("max_dispatch_attempts", 3)),
+                inbody_battle_days=int(notif_raw.get("inbody_battle_days", 10)),
+                inbody_cooldown_days=int(notif_raw.get("inbody_cooldown_days", 7)),
+                activity_inactivity_days=int(notif_raw.get("activity_inactivity_days", 3)),
+                recovery_exhausted_days=int(notif_raw.get("recovery_exhausted_days", 2)),
+                recovery_cooldown_days=int(notif_raw.get("recovery_cooldown_days", 3)),
+                recovery_max_nudges=int(notif_raw.get("recovery_max_nudges", 3)),
+            )
+            if isinstance(notif_raw, dict)
+            else NotificationsConfig()
+        )
+
         return cls(
             inbody=inbody,
             trend=trend,
@@ -313,6 +346,7 @@ class RulesConfig:
             daily_log=daily_log,
             recovery_quests=recovery_quests,
             seal=seal,
+            notifications=notifications,
         )
 
 

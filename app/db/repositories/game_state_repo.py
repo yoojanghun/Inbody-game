@@ -1,9 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import update
 from sqlmodel import Session, select
 
+from app.core.timeutil import local_date
 from app.db.tables import BossInstance, CharacterTable
 from app.domain.enums import (
     BossStatus,
@@ -24,6 +25,7 @@ class LoadedGameState:
     state: GameState
     version: int
     last_evaluated_at: datetime | None
+    sealed_on: date | None = None
 
 
 def character_to_domain(row: CharacterTable) -> Character:
@@ -103,6 +105,7 @@ class GameStateRepo:
             state=state,
             version=ch.version,
             last_evaluated_at=ch.last_evaluated_at,
+            sealed_on=ch.sealed_on,
         )
 
     def save(
@@ -128,6 +131,13 @@ class GameStateRepo:
         }
         if last_evaluated_at is not None:
             values["last_evaluated_at"] = last_evaluated_at
+
+        if c.phase is CharacterPhase.BATTLE:
+            values["sealed_on"] = None
+        elif (
+            previous_state is None or previous_state.character.phase is not CharacterPhase.SEALED
+        ) and now is not None:
+            values["sealed_on"] = local_date(now)
 
         stmt = (
             update(CharacterTable)

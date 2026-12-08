@@ -27,6 +27,7 @@ class User(SQLModel, table=True):
     password_hash: str = Field(max_length=255)
     nickname: str = Field(max_length=50)
     sex: str | None = Field(default=None, max_length=16)
+    timezone: str = Field(default="Asia/Seoul", max_length=64)
     created_at: datetime = Field(default_factory=utc_now)
 
 
@@ -62,6 +63,7 @@ class CharacterTable(SQLModel, table=True):
         CheckConstraint("shield >= 0", name="ck_character_shield_non_negative"),
         CheckConstraint("status IN ('active', 'exhausted')", name="ck_character_status"),
         CheckConstraint("phase IN ('battle', 'sealed')", name="ck_character_phase"),
+        Index("ix_character_phase_sealed_on", "phase", "sealed_on"),
     )
 
     user_id: int = Field(foreign_key="users.id", primary_key=True)
@@ -78,6 +80,7 @@ class CharacterTable(SQLModel, table=True):
         sa_column=Column(String(16), nullable=False),
     )
     seal_weeks: int = Field(default=0)
+    sealed_on: date | None = Field(default=None)
     last_evaluated_at: datetime | None = Field(default=None)
     version: int = Field(default=1)
 
@@ -222,3 +225,53 @@ class Event(SQLModel, table=True):
     dedupe_key: str | None = Field(default=None, max_length=128)
     payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class Notification(SQLModel, table=True):
+    __tablename__ = "notifications"
+    __table_args__ = (
+        Index("ix_notification_sent_scheduled", "sent_at", "scheduled_for"),
+        Index(
+            "uq_notification_user_dedupe_key",
+            "user_id",
+            "dedupe_key",
+            unique=True,
+            sqlite_where=text("dedupe_key IS NOT NULL"),
+            postgresql_where=text("dedupe_key IS NOT NULL"),
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    kind: str = Field(max_length=32, index=True)
+    payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    scheduled_for: datetime
+    sent_at: datetime | None = Field(default=None)
+    attempts: int = Field(default=0)
+    read_at: datetime | None = Field(default=None)
+    dedupe_key: str | None = Field(default=None, max_length=128)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class NotificationSetting(SQLModel, table=True):
+    __tablename__ = "notification_settings"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", name="uq_notif_setting_user_kind"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    kind: str = Field(max_length=32)
+    enabled: bool = Field(default=True)
+
+
+class JobRun(SQLModel, table=True):
+    __tablename__ = "job_runs"
+
+    id: int | None = Field(default=None, primary_key=True)
+    job_name: str = Field(max_length=64, index=True)
+    started_at: datetime
+    finished_at: datetime | None = Field(default=None)
+    ok_count: int = Field(default=0)
+    failed_count: int = Field(default=0)
+    error: str | None = Field(default=None, max_length=500)

@@ -106,3 +106,15 @@ seal:
       title: "불굴의 파수꾼"
     - weeks: 26
       title: "전설의 봉인자"
+
+notifications:
+  daily_max_per_user: 1
+  quiet_hours_start: 22
+  quiet_hours_end: 8
+  max_dispatch_attempts: 3
+  inbody_battle_days: 10
+  inbody_cooldown_days: 7
+  activity_inactivity_days: 3
+  recovery_exhausted_days: 2
+  recovery_cooldown_days: 3
+  recovery_max_nudges: 3

@@ -19,6 +19,7 @@ from app.api.routers import (
     character,
     events,
     inbody,
+    notifications,
     quests,
 )
 from app.config import get_rules, get_settings
@@ -109,6 +110,7 @@ for router in (
     bosses.router,
     quests.router,
     events.router,
+    notifications.router,
 ):
     app.include_router(router)
 

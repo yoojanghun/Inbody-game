@@ -15,6 +15,8 @@ from app.db.tables import (
     CharacterTable,
     Event,
     InBodyRecord,
+    Notification,
+    NotificationSetting,
     QuestCompletion,
     Streak,
     User,
@@ -96,6 +98,8 @@ def delete_me(
     session: Session = Depends(get_session),
 ) -> Response:
     for model in (
+        Notification,
+        NotificationSetting,
         Event,
         WeeklyJudgement,
         UserTitle,
