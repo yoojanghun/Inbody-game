@@ -1,0 +1,38 @@
+services:
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: sqlite:///./data/inbody_rpg.db
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-in-prod-32b}
+      SCHEDULER_ENABLED: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/app/data
+
+  scheduler:
+    build: .
+    command: python -m app.scheduler.main
+    environment:
+      DATABASE_URL: sqlite:///./data/inbody_rpg.db
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-in-prod-32b}
+    deploy:
+      replicas: 1
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      - api
+
+  client:
+    build: .
+    command: streamlit run client/app.py --server.port 8501 --server.address 0.0.0.0
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  app_data:
