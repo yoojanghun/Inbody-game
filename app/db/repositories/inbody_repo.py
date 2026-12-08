@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, desc, func, select
 
 from app.db.tables import InBodyRecord
 from app.domain.enums import Metric
@@ -107,3 +107,27 @@ class InBodyRepo:
             .limit(1)
         ).first()
         return row is not None
+
+    def latest_date(self, user_id: int) -> date | None:
+        return self.s.exec(
+            select(InBodyRecord.measured_on)
+            .where(InBodyRecord.user_id == user_id)
+            .order_by(desc(InBodyRecord.measured_on))
+            .limit(1)
+        ).first()
+
+    def list_paginated(
+        self,
+        user_id: int,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[InBodyRecord]:
+        return list(
+            self.s.exec(
+                select(InBodyRecord)
+                .where(InBodyRecord.user_id == user_id)
+                .order_by(desc(InBodyRecord.measured_on))
+                .offset(offset)
+                .limit(limit)
+            ).all()
+        )

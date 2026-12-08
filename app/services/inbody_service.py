@@ -11,7 +11,7 @@ from app.domain.events import BossDefeated, DomainEvent, TitleEarned
 from app.domain.models import GameState
 from app.domain.pipeline import Transition, process_inbody
 from app.domain.rules_config import RulesConfig
-from app.services.exceptions import ValidationError
+from app.services.exceptions import ConflictError, ValidationError
 
 
 @dataclass(frozen=True)
@@ -87,6 +87,13 @@ def record_inbody(
     validate_inbody(payload, today=today, rules=rules)
 
     repos = Repos(session)
+    latest_date = repos.inbody.latest_date(user_id)
+    if latest_date is not None and payload.measured_on < latest_date:
+        raise ConflictError(
+            f"measured_on ({payload.measured_on}) cannot be earlier "
+            f"than latest record ({latest_date}).",
+            code="BACKDATED_MEASUREMENT",
+        )
     loaded = repos.game.load(user_id)
 
     record = InBodyRecord(

@@ -72,3 +72,30 @@ class ActivityRepo:
         existing.updated_on = updated_on
         self.s.flush()
         return existing
+
+    def get_streak_count(self, user_id: int, kind: StreakKind) -> int:
+        row = self.s.exec(
+            select(Streak.current_count).where(
+                Streak.user_id == user_id,
+                Streak.kind == kind.value,
+            )
+        ).first()
+        return int(row) if row is not None else 0
+
+    def list_range(
+        self,
+        user_id: int,
+        from_date: date,
+        to_date: date,
+    ) -> list[ActivityLog]:
+        return list(
+            self.s.exec(
+                select(ActivityLog)
+                .where(
+                    ActivityLog.user_id == user_id,
+                    ActivityLog.log_date >= from_date,
+                    ActivityLog.log_date <= to_date,
+                )
+                .order_by(ActivityLog.log_date)
+            ).all()
+        )

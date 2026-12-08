@@ -1,4 +1,7 @@
+import os
 from datetime import UTC, date, datetime, timedelta
+
+os.environ.setdefault("JWT_SECRET", "test-secret-key-for-pytest-only-32bytes!")
 
 import pytest
 

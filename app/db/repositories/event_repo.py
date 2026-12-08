@@ -66,6 +66,24 @@ class EventRepo:
             ).all()
         )
 
+    def list_cursor(
+        self,
+        user_id: int,
+        limit: int = 20,
+        before_id: int | None = None,
+        event_type: str | None = None,
+    ) -> tuple[list[Event], int | None]:
+        stmt = select(Event).where(Event.user_id == user_id)
+        if before_id is not None:
+            stmt = stmt.where(Event.id < before_id)
+        if event_type is not None:
+            stmt = stmt.where(Event.type == event_type)
+        rows = list(self.s.exec(stmt.order_by(desc(Event.id)).limit(limit + 1)).all())
+        has_more = len(rows) > limit
+        items = rows[:limit]
+        next_cursor = items[-1].id if has_more and items else None
+        return items, next_cursor
+
     def exists(self, user_id: int, dedupe_key: str) -> bool:
         row = self.s.exec(
             select(Event.id)

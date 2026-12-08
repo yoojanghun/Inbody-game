@@ -1,13 +1,9 @@
-import pytest
-from httpx import ASGITransport, AsyncClient
-
-from app.main import app
+from fastapi.testclient import TestClient
 
 
-@pytest.mark.anyio
-async def test_health_check() -> None:
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        response = await client.get("/health")
+def test_health_check(client: TestClient) -> None:
+    response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["db"] == "ok"
+    assert "X-Request-ID" in response.headers

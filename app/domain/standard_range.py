@@ -46,3 +46,10 @@ def display_stat(d: float, rules: RulesConfig) -> int:
         round_half_up(d * rules.character.display_stats.deviation_penalty_multiplier),
     )
     return max(0, max_score - penalty)
+
+
+def needed_change_to_range(tp: TrendPoint, direction: Direction) -> float:
+    """Return absolute change needed in metric units to reach standard range (0.0 if in range)."""
+    if direction is Direction.ABOVE:
+        return round(max(0.0, tp.value - tp.std_max), 2)
+    return round(max(0.0, tp.std_min - tp.value), 2)

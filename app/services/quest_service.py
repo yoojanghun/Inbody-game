@@ -10,7 +10,7 @@ from app.domain.character_state import apply_quest
 from app.domain.events import DomainEvent
 from app.domain.models import Character, GameState
 from app.domain.rules_config import RulesConfig
-from app.services.exceptions import DuplicateActionError, ValidationError
+from app.services.exceptions import DuplicateActionError, NotFoundError
 from app.services.inbody_service import local_date
 
 
@@ -31,7 +31,7 @@ def complete_quest(
     """Complete a recovery quest once per day and update character HP/status."""
     quest = rules.recovery_quests.quests.get(quest_code)
     if quest is None:
-        raise ValidationError(f"Unknown recovery quest: {quest_code}")
+        raise NotFoundError(f"Unknown recovery quest: {quest_code}", code="QUEST_NOT_FOUND")
 
     completed_on = local_date(now, rules.seal.timezone)
     repos = Repos(session)
@@ -50,7 +50,8 @@ def complete_quest(
             session.flush()
     except IntegrityError as exc:
         raise DuplicateActionError(
-            f"Quest '{quest_code}' already completed on {completed_on}."
+            f"Quest '{quest_code}' already completed on {completed_on}.",
+            code="QUEST_ALREADY_COMPLETED",
         ) from exc
 
     next_char, events = apply_quest(loaded.state.character, quest, rules)
